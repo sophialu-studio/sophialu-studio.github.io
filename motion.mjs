@@ -21,9 +21,10 @@ export function setupMotion({reduced, isPaused, onQuestion=()=>{}}) {
   guide.innerHTML='<svg viewBox="0 0 32 500" preserveAspectRatio="none"><path d="M16 0 C2 130 30 270 16 500"/><circle cx="16" cy="250" r="3"/></svg>';document.body.append(guide);
   let lastMarkup='',settleTimer=null,settling=false,scrollQuestion='';
   function selectScrollQuestion(value){if(value!==scrollQuestion){scrollQuestion=value;onQuestion(value);}}
-  let holdUntil=0,previousScroll=scrollY;
+  let holdUntil=0,previousScroll=scrollY,stickyAt=null,releasedAt=null;
+  const scrollHold=createScrollHold();
   function scenePoints(){return [0,...(openingTrigger?[openingTrigger.start+(openingTrigger.end-openingTrigger.start)*.55,openingTrigger.start+(openingTrigger.end-openingTrigger.start)*.88]:[idea.offsetTop]),$('#model').getBoundingClientRect().top+scrollY,$('#simulation').getBoundingClientRect().top+scrollY];}
-  function arrived(){holdUntil=performance.now()+(Math.abs($('#simulation').getBoundingClientRect().top)<4?420:160);previousScroll=scrollY;document.dispatchEvent(new Event('mdgbm-arrived'));}
+  function arrived(){stickyAt=scrollY;releasedAt=null;scrollHold.reset();holdUntil=performance.now()+(Math.abs($('#simulation').getBoundingClientRect().top)<4?420:160);previousScroll=scrollY;document.dispatchEvent(new Event('mdgbm-arrived'));}
   function catchArrival(){
     const now=scrollY,from=previousScroll;previousScroll=now;
     if(settling||!desktop.matches||Math.abs(now-from)<.5)return;
@@ -31,7 +32,27 @@ export function setupMotion({reduced, isPaused, onQuestion=()=>{}}) {
     if(crossed===undefined)return;
     settling=true;lenis.scrollTo(crossed,{duration:.32,easing:t=>1-Math.pow(1-t,3),onComplete:()=>{settling=false;arrived();}});
   }
-  window.addEventListener('wheel',e=>{if(performance.now()<holdUntil&&desktop.matches&&!e.ctrlKey&&!e.target.closest('dialog,input')){e.preventDefault();e.stopImmediatePropagation();}},{passive:false,capture:true});
+  // A settled scene absorbs small wheel gestures before releasing normal scrolling.
+  window.addEventListener('wheel',e=>{
+    if(!lenis||!desktop.matches||reduced.matches||isPaused()||e.ctrlKey||e.metaKey||e.target.closest?.('dialog,input,textarea,select,[contenteditable="true"]')||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+    if(releasedAt!==null&&Math.abs(scrollY-releasedAt)>48)releasedAt=null;
+    if(stickyAt!==null&&Math.abs(scrollY-stickyAt)>4){stickyAt=null;scrollHold.reset();}
+    if(stickyAt===null&&releasedAt===null&&!settling){
+      const point=scenePoints().find(y=>Math.abs(scrollY-y)<3);
+      if(point!==undefined){stickyAt=point;scrollHold.reset();}
+    }
+    const now=performance.now();
+    const block=()=>{e.preventDefault();e.stopImmediatePropagation();};
+    if(now<holdUntil){block();return;}
+    if(stickyAt===null)return;
+    const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+    if(!delta)return;
+    if(scrollHold.push(delta,now)){
+      releasedAt=stickyAt;stickyAt=null;scrollHold.reset();
+      return;
+    }
+    block();
+  },{passive:false,capture:true});
   function settleNearby(){
     clearTimeout(settleTimer);
     if(settling||!lenis||!desktop.matches||reduced.matches||isPaused())return;
@@ -40,7 +61,7 @@ export function setupMotion({reduced, isPaused, onQuestion=()=>{}}) {
       const points=scenePoints();
       const nearest=points.reduce((a,b)=>Math.abs(a-scrollY)<Math.abs(b-scrollY)?a:b);
       const gap=Math.abs(nearest-scrollY),radius=innerHeight*(nearest===points.at(-1)?.42:.3);
-      if(gap<3||gap>radius)return;
+      if(gap<3||gap>radius||releasedAt!==null&&Math.abs(nearest-releasedAt)<4)return;
       settling=true;
       lenis.scrollTo(nearest,{duration:.7,easing:t=>1-Math.pow(1-t,3),onComplete:()=>{settling=false;updateBridge();arrived();}});
     },120);
@@ -73,6 +94,7 @@ export function setupMotion({reduced, isPaused, onQuestion=()=>{}}) {
     Object.assign(bridge.style,{left:mix(a.left,b.left)+'px',top:mix(a.top,b.top)+'px',width:mix(a.width,b.width)+'px',height:mix(a.height,b.height)+'px'});
   }
   function build(){
+    stickyAt=null;releasedAt=null;scrollHold.reset();
     clearTimeout(settleTimer);settling=false;cancelAnimationFrame(bridgeFrame);bridgeFrame=0;
     if(context){context.revert();context=null;}
     if(lenis){lenis.destroy();lenis=null;}
@@ -122,10 +144,27 @@ export function setupMotion({reduced, isPaused, onQuestion=()=>{}}) {
   function navigate(id){
     const el=$('#'+id);if(!el)return;
     const y=id==='idea'&&openingTrigger?openingTrigger.start+(openingTrigger.end-openingTrigger.start)*.55: id==='home'?0:el.getBoundingClientRect().top+scrollY;
+    stickyAt=null;releasedAt=null;scrollHold.reset();holdUntil=0;
     clearTimeout(settleTimer);
     if(lenis){settling=true;lenis.scrollTo(y,{duration:1.15,onComplete:()=>{settling=false;arrived();}});}else window.scrollTo({top:y,behavior:reduced.matches||isPaused()?'instant':'smooth'});
     history.replaceState(null,'','#'+id);
   }
   if(location.hash&&['#home','#idea','#model','#simulation'].includes(location.hash))requestAnimationFrame(()=>navigate(location.hash.slice(1)));
   return {navigate,currentScene(){if(openingTrigger&&scrollY<=openingTrigger.end+10)return scrollY<openingTrigger.end*.5?0:1;return scrollY<$('#simulation').offsetTop-innerHeight*.5?2:3;}};
+}
+
+// Wheel input is normalized to pixels by the caller. A lone nudge never releases.
+export function createScrollHold(){
+  let amount=0,direction=0,last=-Infinity;
+  return {
+    reset(){amount=0;direction=0;last=-Infinity;},
+    push(delta,now){
+      const next=Math.sign(delta);
+      if(!next)return false;
+      if(now-last>360||next!==direction)amount=0;
+      direction=next;last=now;
+      amount+=Math.min(Math.abs(delta),80);
+      return amount>=140;
+    }
+  };
 }
