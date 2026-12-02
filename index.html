@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100819">
+  <title>MDGBM — Direction, then magnitude</title>
+  <meta name="description" content="Explore Sophia Lu’s original Markov Directional Geometric Brownian Motion model. One movement, two questions: which way, and how far?">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=cinematic-18">
+  <script defer src="vendor/gsap.min.js"></script>
+  <script defer src="vendor/ScrollTrigger.min.js"></script>
+  <script type="module" src="app.mjs?v=cinematic-18"></script>
+</head>
+<body>
+  <a class="skip" href="#model">Skip to the interactive model</a>
+  <div class="atmosphere" aria-hidden="true"><i class="glint glint-a"></i><i class="glint glint-b"></i><i class="glint glint-c"></i></div>
+  <header class="header"><a class="wordmark" href="#home" aria-label="MDGBM home">MDGBM<span class="small-spark">✦</span></a><nav aria-label="Main navigation"><a href="#idea">The idea</a><a href="#model">Explore</a><button id="motion" aria-pressed="false" class="quiet">Pause motion</button></nav></header>
+  <main>
+    <section id="home" class="hero" aria-labelledby="hero-title">
+      <h1 id="hero-title" class="sr-only">MDGBM</h1>
+      <div class="hero-art" id="hero-art">
+        <svg class="thread" viewBox="0 0 1400 420" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="thread-color"><stop stop-color="#a3693c" stop-opacity=".2"/><stop offset=".38" stop-color="#ffb675" stop-opacity=".8"/><stop offset=".7" stop-color="#af733d" stop-opacity=".4"/><stop offset="1" stop-color="#efa76b" stop-opacity=".8"/></linearGradient></defs><path d="M-30 30 C220 98 230 280 655 294 S1120 355 1430 177"/></svg>
+        <img id="glass-title" src="assets/mdgbm-glass.webp" alt="" width="2160" height="720" fetchpriority="high">
+        <span class="title-fallback" aria-hidden="true">MDGBM</span>
+      </div>
+      <div class="hero-full-name"><p class="model-full-name">Markov Directional Geometric Brownian Motion</p><p class="hero-introduction">A financial mathematics model built on a random-walk framework<br class="intro-break"> for American option pricing.</p></div>
+      <div class="hero-bottom"><a class="explore-link" href="#idea">Enter the idea <span class="scroll-line" aria-hidden="true"></span></a><span class="hero-credit">A model by Sophia Lu</span></div>
+    </section>
+    <section class="idea wrap" id="idea" aria-labelledby="idea-title">
+      <div class="idea-copy"><span class="eyebrow">The question behind the model</span><h2 id="idea-title">A move is more<br>than its <em>size.</em></h2><p>Models of jumps and volatility inspired a different question: what if the direction of a move deserved its own model?</p><p>In my Pioneer research, I built MDGBM to separate <strong>which way a price moves</strong> from <strong>how far it moves</strong>—and to let the last direction inform the next.</p><span class="signature">Yifei Lu <span>/</span> Sophia</span></div>
+      <div class="question-stage" id="question-stage">
+        <div class="question-choices" role="group" aria-label="Explore the two questions"><button class="question active" data-question="direction" aria-pressed="true">Which way?<span>Direction</span></button><button class="question" data-question="magnitude" aria-pressed="false">How far?<span>Magnitude</span></button><span class="question-marker" aria-hidden="true"></span></div>
+        <svg id="question-art" viewBox="0 0 540 225" role="img" aria-labelledby="question-art-title"><title id="question-art-title">A movement has a direction and a size.</title><defs><linearGradient id="qline"><stop stop-color="#8d60b1" stop-opacity=".15"/><stop offset="1" stop-color="#d6b7fa"/></linearGradient></defs><path class="q-base" d="M35 165 H500"/><path class="q-history" d="M35 165 L95 140 L145 151 L202 117 L250 135"/><path id="q-up" d="M250 135 L440 42"/><path id="q-down" d="M250 135 L440 202"/><circle cx="250" cy="135" r="5"/><g id="q-measure"><path d="M460 42 V135 M453 42 H467 M453 135 H467"/><text x="475" y="94">size</text></g><text x="440" y="28" id="q-up-label">up</text><text x="440" y="220" id="q-down-label">down</text></svg>
+        <p id="question-description">The next direction is a probability, informed by the previous direction.</p>
+        <a class="text-link" href="#model">See the two choices work together</a>
+      </div>
+    </section>
+    <section id="model" class="model wrap" aria-labelledby="calibration-title">
+      <div id="calibration-screen" class="experience-screen">
+        <div class="screen-heading"><div><span class="eyebrow">Give each part its own rule</span><h2 id="calibration-title" tabindex="-1">Calibration</h2></div><p>Choose the odds.<br>Shape the movement sizes.</p></div>
+        <div class="calibration-grid">
+          <div class="calibration-part"><h3>Direction</h3><p class="part-intro">The previous direction sets the next move’s odds.</p><div id="calibration-chain" class="chart-frame"><svg id="markov" class="diagram" viewBox="0 0 660 320" role="img" aria-label="Two-state Markov chain: from either previous direction, the next direction may be up or down."><defs><linearGradient id="orb" x2=".8" y2="1"><stop stop-color="#d8b7ff" stop-opacity=".18"/><stop offset=".5" stop-color="#6c3e91" stop-opacity=".07"/><stop offset="1" stop-color="#bd98ed" stop-opacity=".15"/></linearGradient><marker id="arrow-violet" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M2 1.5 L8.5 5 L2 8.5" fill="none" stroke="#c7a3f2" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arrow-orange" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M2 1.5 L8.5 5 L2 8.5" fill="none" stroke="#f5a66d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><path id="edge-ud" class="edge" d="M230 100 C285 20 375 20 430 100"/><path id="edge-du" class="edge" d="M430 220 C375 300 285 300 230 220"/><path id="edge-uu" class="edge" d="M120 112 C12 20 12 300 120 208"/><path id="edge-dd" class="edge" d="M540 208 C648 300 648 20 540 112"/><text id="edge-ud-label" x="330" y="26" text-anchor="middle">30% switch</text><text id="edge-du-label" x="330" y="310" text-anchor="middle">35% switch</text><text id="edge-uu-label" x="78" y="165" text-anchor="middle">70%</text><text id="edge-dd-label" x="582" y="165" text-anchor="middle">65%</text><g id="node-up" class="state-node current"><circle cx="180" cy="160" r="69"/><text class="state-sign" x="180" y="157" text-anchor="middle">↑</text><text x="180" y="191" text-anchor="middle">UP</text></g><g id="node-down" class="state-node"><circle cx="480" cy="160" r="69"/><text class="state-sign" x="480" y="157" text-anchor="middle">↓</text><text x="480" y="191" text-anchor="middle">DOWN</text></g></svg></div><div class="direction-controls"><div class="slider-row"><label for="p-up">After up, chance of up <output id="p-up-out">70%</output></label><input id="p-up" type="range" min="5" max="95" value="70" step="5"><small>Chance of down: <span id="p-up-complement">30%</span></small></div><div class="slider-row"><label for="p-down">After down, chance of up <output id="p-down-out">35%</output></label><input id="p-down" type="range" min="5" max="95" value="35" step="5"><small>Chance of down: <span id="p-down-complement">65%</span></small></div><div class="segmented" role="group" aria-label="Starting direction"><button class="selected" id="initial-up" aria-pressed="true">Start up</button><button id="initial-down" aria-pressed="false">Start down</button></div></div></div>
+          <div class="calibration-part"><h3>Magnitude</h3><p class="part-intro">Upward and downward moves have separate sizes.</p><div class="chart-frame"><svg id="density" class="diagram" viewBox="0 0 660 320" role="img" aria-label="Illustrative folded-normal magnitude distributions"></svg></div><div class="magnitude-controls"><div class="slider-row"><label for="size-up">Upward size scale <output id="size-up-out">1.0×</output></label><input id="size-up" type="range" min="4" max="24" value="10"><small>Only the sizes of upward moves change.</small></div><div class="slider-row"><label for="size-down">Downward size scale <output id="size-down-out">1.4×</output></label><input id="size-down" type="range" min="4" max="24" value="14"><small>Only the sizes of downward moves change.</small></div><div class="curve-legend"><span><i class="up-key"></i>Upward sizes</span><span><i class="down-key"></i>Downward sizes</span></div></div></div>
+        </div>
+        <div class="screen-bottom"><p>Illustrative parameters · adjust by hand, not fitted to market data.</p><button class="primary stage-next" id="run-model">Continue to the running model</button></div>
+      </div>
+    </section>
+    <section id="simulation" class="model wrap simulation-section" aria-labelledby="simulation-title">
+      <div id="simulation-screen" class="experience-screen">
+        <div class="screen-heading"><div><button class="text-button" id="edit-calibration">Adjust calibration</button><h2 id="simulation-title" tabindex="-1">Run the <em>path.</em></h2></div><div class="lab-actions"><button class="primary" id="play" aria-pressed="false">Play the path</button><button class="secondary" id="step">One step</button><button class="quiet" id="reset">Reset</button></div></div>
+        <div class="simulation-grid"><div><div class="visual-top"><h3>Direction</h3><span id="live-state">Previous move: up</span></div><div id="simulation-chain" class="chart-frame"></div></div><div><div class="visual-top"><h3>Price path</h3><span class="price-readout" id="price-readout">100.00</span></div><div class="chart-frame"><svg id="price" class="diagram" viewBox="0 0 660 320" role="img" aria-label="Illustrative simulated stock price index over daily steps"></svg></div></div></div>
+        <div class="move-result"><div><div class="recipe"><span id="recipe-sign">Up</span><span class="recipe-times">×</span><span id="recipe-size">0.00%</span><span class="recipe-equals">=</span><strong id="recipe-return">+0.00%</strong></div><p class="recipe-label">Direction × magnitude = log return</p></div><div class="step-story" aria-live="polite" aria-atomic="true" id="step-story"></div></div>
+        <div class="trace"><div class="trace-heading"><span>Direction memory</span><span id="step-count">0 / 48 steps</span></div><div class="direction-trace" id="direction-trace" aria-label="Simulated direction history"></div></div>
+        <div class="screen-bottom"><div class="lab-foot"><span>Illustrative simulated stock price · initial index 100</span><span id="seed-label"></span></div><button class="text-button" id="new-path">Start a different path</button></div>
+      </div>
+
+      <noscript><p>Enable JavaScript to calibrate and run the model.</p></noscript>
+    </section>
+  </main>
+      <nav class="page-controls" aria-label="Experience pages"><button id="page-up" aria-label="Previous page" title="Previous page">↑</button><button id="page-down" aria-label="Next page" title="Next page">↓</button></nav>
+  <dialog id="about"><button class="dialog-close quiet" id="about-close" aria-label="Close research notes">Close</button><span class="eyebrow">The original project</span><h2>Giving direction<br><em>its own place.</em></h2><p>MDGBM was proposed in Yifei Lu’s 2026 Pioneer paper. Inspired by models that emphasize movement size, volatility and jumps, the project asks what explicit directional dependence and different upward/downward magnitudes can contribute.</p><p>This experience isolates that central idea. Its two-state chain uses the immediately previous direction; its movement sizes are sampled separately for the selected direction.</p><p class="source-note">Source: <cite>A Comparative Evaluation of the Proposed Markov Directional Geometric Brownian Motion (MD-GBM) Model and Benchmark Models for Optimal Stopping Decisions in American Options Across Different Market Regimes</cite>, original September 2026 manuscript, §§1, 2.1, 3.3.1 and 3.4.</p><p class="source-note">The interactive settings are illustrative, not fitted market estimates. These paths explain the construction; they do not establish forecasting performance or reproduce the paper’s empirical evaluation.</p></dialog>
+</body>
+</html>
